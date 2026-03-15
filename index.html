@@ -3,54 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Full-Stack Journal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>AI Trivia Master</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center transition-colors duration-500">
 
-    <main class="container">
-        <header>
-            <h1>The Full-Stack Journal</h1>
-            <p class="subtitle">Your private cloud-synced diary</p>
-        </header>
+    <div id="game-card" class="relative bg-slate-800 p-8 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700 transition-all duration-500">
+        
+        <button onclick="toggleTheme()" class="absolute -top-12 right-0 p-2 text-2xl hover:scale-110 transition-transform">
+            🌓
+        </button>
 
-        <section id="auth-section">
-            <div class="card">
-                <input type="email" id="email" placeholder="Email Address">
-                <input type="password" id="password" placeholder="Password">
-                <div class="button-group">
-                    <button id="login-btn" class="btn-primary">Login</button>
-                    <button id="register-btn" class="btn-outline">Register</button>
-                </div>
+        <div id="setup-view">
+            <h1 class="text-3xl font-bold mb-2 text-cyan-400">AI Trivia Master</h1>
+            <p class="text-slate-400 mb-6 text-sm">Enter a topic to challenge the AI.</p>
+            <input type="text" id="topic-input" placeholder="e.g. 80s Movies, Space, Pizza" 
+                class="w-full p-3 rounded-lg bg-slate-900 border border-slate-600 mb-4 focus:outline-none focus:border-cyan-400 transition-colors">
+            <button onclick="startQuiz()" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold py-3 rounded-lg shadow-lg shadow-cyan-500/20 transition-all">
+                Generate Quiz
+            </button>
+        </div>
+
+        <div id="quiz-view" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <span id="timer" class="text-yellow-400 font-mono text-2xl font-bold">15s</span>
+                <span id="score-display" class="bg-slate-900 px-3 py-1 rounded-full text-cyan-400 text-sm border border-slate-700">Score: 0</span>
             </div>
-        </section>
+            <h2 id="question-text" class="text-xl font-semibold mb-6 min-h-[60px]"></h2>
+            <div id="options-grid" class="grid gap-3"></div>
+        </div>
 
-        <section id="journal-section" style="display: none;">
-            <div class="main-layout">
-                <aside class="sidebar">
-                    <div class="sidebar-header">Recent Entries</div>
-                    <ul id="entries-list">
-                        </ul>
-                </aside>
-
-                <div class="editor-area">
-                    <div class="ai-prompt-container">
-                        <span class="badge">Daily Prompt</span>
-                        <p id="ai-prompt-display">Generating your daily reflection...</p>
-                    </div>
-                    
-                    <textarea id="entry-text" placeholder="Start typing your thoughts here..."></textarea>
-                    
-                    <div class="actions">
-                        <button id="save-btn" class="btn-success">Save to Cloud</button>
-                        <button id="logout-btn" class="btn-link">Sign Out</button>
-                    </div>
-                </div>
+        <div id="result-view" class="hidden text-center">
+            <h2 class="text-3xl font-bold mb-2">Quiz Complete!</h2>
+            <p class="text-slate-400 mb-4">Your performance was legendary.</p>
+            <div class="text-5xl font-black text-cyan-400 mb-6" id="final-score">0</div>
+            
+            <div class="bg-slate-900/50 p-4 rounded-xl mb-6 text-left border border-slate-700">
+                <h3 class="text-xs uppercase tracking-widest text-slate-500 mb-3 font-bold">Recent High Scores</h3>
+                <div id="leaderboard" class="space-y-2 text-sm"></div>
             </div>
-        </section>
-    </main>
+            
+            <button onclick="location.reload()" class="w-full bg-slate-700 hover:bg-slate-600 py-3 rounded-lg font-bold transition-all">
+                New Topic
+            </button>
+        </div>
+    </div>
 
-    <script type="module" src="app.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

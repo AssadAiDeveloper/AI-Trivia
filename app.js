@@ -1,96 +1,105 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, query, where, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-
-// --- FIREBASE CONFIG (YOUR CREDENTIALS) ---
-const firebaseConfig = {
-    apiKey: "AIzaSyDM0JrQ4ZxEB0c0rDyz3X_Ina275r5o7pk",
-    authDomain: "myfullstackjournal.firebaseapp.com",
-    projectId: "myfullstackjournal",
-    storageBucket: "myfullstackjournal.firebasestorage.app",
-    messagingSenderId: "374552887124",
-    appId: "1:374552887124:web:31cc65b455de506a5d92c1",
-    measurementId: "G-0S560RK2XY"
+let state = {
+    score: 0,
+    current: 0,
+    timer: 15,
+    questions: [],
+    interval: null
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-// --- AI REFLECTION ENGINE ---
-function getDailyReflection() {
-    const prompts = [
-        "What was the highlight of your day?",
-        "Name one challenge you conquered today.",
-        "What are you most grateful for right now?",
-        "How did you make someone smile today?",
-        "What is your top priority for tomorrow?"
-    ];
-    return prompts[Math.floor(Math.random() * prompts.length)];
+// --- THEME ENGINE ---
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    const isLight = document.body.classList.contains('light-mode');
+    localStorage.setItem('trivia-theme', isLight ? 'light' : 'dark');
 }
 
-// --- UI SELECTION ---
-const authSection = document.getElementById('auth-section');
-const journalSection = document.getElementById('journal-section');
-const aiDisplay = document.getElementById('ai-prompt-display');
-const entriesList = document.getElementById('entries-list');
+// Load saved theme
+if (localStorage.getItem('trivia-theme') === 'light') {
+    document.body.classList.add('light-mode');
+}
 
-// --- LOAD ENTRIES (REAL-TIME) ---
-function loadEntries(userId) {
-    const q = query(collection(db, "entries"), where("uid", "==", userId), orderBy("timestamp", "desc"));
+// --- CORE GAME LOGIC ---
+function startQuiz() {
+    const topic = document.getElementById('topic-input').value || "General Knowledge";
     
-    onSnapshot(q, (snapshot) => {
-        entriesList.innerHTML = "";
-        snapshot.forEach((doc) => {
-            const data = doc.data();
-            const date = data.timestamp ? data.timestamp.toDate().toLocaleDateString() : "Saving...";
-            
-            const li = document.createElement('li');
-            li.className = "entry-item";
-            li.innerHTML = `<span class="entry-date">${date}</span><div class="entry-preview">${data.content.substring(0, 30)}...</div>`;
-            entriesList.appendChild(li);
-        });
+    // Placeholder AI Questions (Easily swappable for Fetch API)
+    state.questions = [
+        { q: `What is the most iconic part of ${topic}?`, options: ["The History", "The Culture", "The Innovation", "The Mystery"], correct: 2 },
+        { q: `How has ${topic} changed the world?`, options: ["Socially", "Technologically", "Spiritually", "It hasn't"], correct: 1 },
+        { q: `Which term best describes ${topic}?`, options: ["Complex", "Elegant", "Evolutionary", "Essential"], correct: 0 }
+    ];
+
+    document.getElementById('setup-view').classList.add('hidden');
+    document.getElementById('quiz-view').classList.remove('hidden');
+    renderQuestion();
+}
+
+function renderQuestion() {
+    if (state.current >= state.questions.length) return endQuiz();
+
+    clearInterval(state.interval);
+    state.timer = 15;
+    updateTimerDisplay();
+    
+    state.interval = setInterval(() => {
+        state.timer--;
+        updateTimerDisplay();
+        if (state.timer <= 0) nextQuestion();
+    }, 1000);
+
+    const q = state.questions[state.current];
+    document.getElementById('question-text').innerText = q.q;
+    const grid = document.getElementById('options-grid');
+    grid.innerHTML = '';
+
+    q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-4 rounded-xl border border-slate-700 bg-slate-700/50 hover:bg-cyan-500/10 hover:border-cyan-500 transition-all duration-200";
+        btn.innerText = opt;
+        btn.onclick = () => {
+            if(i === q.correct) state.score += 100;
+            document.getElementById('score-display').innerText = `Score: ${state.score}`;
+            nextQuestion();
+        };
+        grid.appendChild(btn);
     });
 }
 
-// --- AUTH STATE OBSERVER ---
-onAuthStateChanged(auth, (user) => {
-    if (user) {
-        authSection.style.display = 'none';
-        journalSection.style.display = 'block';
-        aiDisplay.innerText = getDailyReflection();
-        loadEntries(user.uid);
-    } else {
-        authSection.style.display = 'block';
-        journalSection.style.display = 'none';
-    }
-});
+function updateTimerDisplay() {
+    const el = document.getElementById('timer');
+    el.innerText = state.timer + 's';
+    el.style.color = state.timer < 5 ? '#ef4444' : '#facc15';
+}
 
-// Auth Actions
-document.getElementById('register-btn').onclick = () => {
-    const email = document.getElementById('email').value;
-    const pass = document.getElementById('password').value;
-    createUserWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
-};
+function nextQuestion() {
+    state.current++;
+    renderQuestion();
+}
 
-document.getElementById('login-btn').onclick = () => {
-    const email = document.getElementById('email').value;
-    const pass = document.getElementById('password').value;
-    signInWithEmailAndPassword(auth, email, pass).catch(e => alert(e.message));
-};
+function endQuiz() {
+    clearInterval(state.interval);
+    document.getElementById('quiz-view').classList.add('hidden');
+    document.getElementById('result-view').classList.remove('hidden');
+    document.getElementById('final-score').innerText = state.score;
+    
+    saveScore(state.score);
+    displayLeaderboard();
+}
 
-document.getElementById('logout-btn').onclick = () => signOut(auth);
+function saveScore(newScore) {
+    let scores = JSON.parse(localStorage.getItem('highscores') || "[]");
+    scores.push({ score: newScore, date: new Date().toLocaleDateString() });
+    scores.sort((a, b) => b.score - a.score);
+    localStorage.setItem('highscores', JSON.stringify(scores.slice(0, 3)));
+}
 
-// Save Action
-document.getElementById('save-btn').onclick = async () => {
-    const text = document.getElementById('entry-text').value;
-    if(!text) return;
-    try {
-        await addDoc(collection(db, "entries"), {
-            content: text,
-            uid: auth.currentUser.uid,
-            timestamp: serverTimestamp()
-        });
-        document.getElementById('entry-text').value = "";
-    } catch (e) { alert(e.message); }
-};
+function displayLeaderboard() {
+    const scores = JSON.parse(localStorage.getItem('highscores') || "[]");
+    const container = document.getElementById('leaderboard');
+    container.innerHTML = scores.map(s => `
+        <div class="flex justify-between border-b border-slate-800 pb-1">
+            <span>${s.date}</span>
+            <span class="font-bold text-cyan-400">${s.score} pts</span>
+        </div>
+    `).join('') || "No scores yet!";
+}
